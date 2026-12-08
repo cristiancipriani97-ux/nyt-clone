@@ -15,7 +15,7 @@ export default function ArticleCard({ article, sectionId, variant = "standard" }
   return (
     <article className={`card card--${variant}`}>
       {mostraImmagine && (
-        <Link to={to} className="card__media" tabIndex={-1} aria-hidden="true">
+        <Link to={to} state={{ article }} className="card__media" tabIndex={-1} aria-hidden="true">
           <img
             src={article.image.url}
             alt=""
@@ -25,7 +25,9 @@ export default function ArticleCard({ article, sectionId, variant = "standard" }
       )}
       <p className="card__kicker">{article.subsection || article.section}</p>
       <Titolo className="card__title">
-        <Link to={to}>{article.title}</Link>
+        <Link to={to} state={{ article }}>
+          {article.title}
+        </Link>
       </Titolo>
       {article.abstract && <p className="card__abstract">{article.abstract}</p>}
       <p className="card__meta">

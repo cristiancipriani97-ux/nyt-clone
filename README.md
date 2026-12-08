@@ -33,7 +33,7 @@ Progetto didattico: una replica della home del NYT che mostra le notizie reali p
 ```
 src/
 ├── api/nyt.js              chiamata Axios all'API e pulizia dei dati
-├── hooks/useTopStories.js  custom hook: caricamento, errori, cache
+├── hooks/                  useTopStories (useReducer: caricamento, errori, cache), useDocumentTitle
 ├── context/ThemeContext.jsx tema chiaro/scuro (Context API)
 ├── components/             Masthead, SectionNav, ArticleCard, Footer, ...
 ├── pages/                  SectionPage (home e sezioni), ArticlePage, NotFound

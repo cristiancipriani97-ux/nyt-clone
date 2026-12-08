@@ -1,20 +1,22 @@
 import { useTopStories } from "../hooks/useTopStories.js";
 import ArticleCard from "../components/ArticleCard.jsx";
-import { ErrorMessage, Loader } from "../components/StateMessages.jsx";
+import { EmptyMessage, ErrorMessage, Loader } from "../components/StateMessages.jsx";
 import { sectionLabel } from "../config.js";
+import { useDocumentTitle } from "../hooks/useDocumentTitle.js";
 
 // Pagina di una sezione. Con section="home" è la prima pagina del sito.
 export default function SectionPage({ section }) {
   const { articles, loading, error, reload } = useTopStories(section);
+  useDocumentTitle(section === "home" ? "" : sectionLabel(section));
 
   if (loading) return <Loader />;
   if (error) return <ErrorMessage error={error} onRetry={reload} />;
   if (articles.length === 0) {
     return (
-      <div className="message">
-        <h2>Nessuna notizia</h2>
-        <p>Per questa sezione non ci sono articoli al momento.</p>
-      </div>
+      <EmptyMessage
+        title="Nessuna notizia"
+        text="Per questa sezione non ci sono articoli al momento."
+      />
     );
   }
 
@@ -28,7 +30,11 @@ export default function SectionPage({ section }) {
 
   return (
     <>
-      {section !== "home" && <h1 className="section-title">{sectionLabel(section)}</h1>}
+      {section === "home" ? (
+        <h1 className="visually-hidden">Prima pagina</h1>
+      ) : (
+        <h1 className="section-title">{sectionLabel(section)}</h1>
+      )}
 
       <section className="front" aria-label="Notizie principali">
         <div className="front__left">

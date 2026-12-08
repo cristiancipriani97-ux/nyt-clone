@@ -1,4 +1,4 @@
-// Schermate di caricamento ed errore.
+// Schermate di caricamento, errore e "vuoto".
 
 export function Loader() {
   return (
@@ -18,6 +18,18 @@ export function Loader() {
           <div key={i} className="skeleton skeleton--image-small" />
         ))}
       </div>
+    </div>
+  );
+}
+
+// Riquadro con titolo, testo e (se serve) un pulsante o un link passato come children.
+// Lo usano tutti i messaggi: nessuna notizia, articolo non trovato, errori, pagina inesistente.
+export function EmptyMessage({ title, text, children, role }) {
+  return (
+    <div className="message" role={role}>
+      <h2>{title}</h2>
+      <p>{text}</p>
+      {children}
     </div>
   );
 }
@@ -50,14 +62,12 @@ const MESSAGGI = {
 export function ErrorMessage({ error, onRetry }) {
   const m = MESSAGGI[error?.code] ?? MESSAGGI.network;
   return (
-    <div className="message" role="alert">
-      <h2>{m.titolo}</h2>
-      <p>{m.testo}</p>
+    <EmptyMessage title={m.titolo} text={m.testo} role="alert">
       {m.riprova && onRetry && (
         <button type="button" className="button" onClick={onRetry}>
           Riprova
         </button>
       )}
-    </div>
+    </EmptyMessage>
   );
 }

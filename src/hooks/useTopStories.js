@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useReducer } from "react";
 import axios from "axios";
 import { fetchTopStories } from "../api/nyt.js";
 import { API_KEY } from "../config.js";
@@ -32,15 +32,32 @@ function descriviErrore(err) {
   return { code: "network" };
 }
 
+// Un solo stato con un solo "status": le combinazioni impossibili
+// (per esempio "sta caricando" ed "errore" insieme) non possono esistere.
+const statoIniziale = { status: "loading", articles: [], error: null, tentativo: 0 };
+
+function reducer(stato, azione) {
+  switch (azione.type) {
+    case "start":
+      return { ...stato, status: "loading", error: null };
+    case "success":
+      return { ...stato, status: "success", articles: azione.articles, error: null };
+    case "failure":
+      return { ...stato, status: "error", articles: [], error: azione.error };
+    case "retry":
+      // cambiando "tentativo" l'effetto riparte e rifà la richiesta
+      return { ...stato, status: "loading", error: null, tentativo: stato.tentativo + 1 };
+    default:
+      return stato;
+  }
+}
+
 /**
  * Custom hook: scarica le Top Stories di una sezione.
  * Restituisce { articles, loading, error, reload }.
  */
 export function useTopStories(section) {
-  const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [tentativo, setTentativo] = useState(0);
+  const [stato, dispatch] = useReducer(reducer, statoIniziale);
 
   const reload = useCallback(() => {
     try {
@@ -48,45 +65,42 @@ export function useTopStories(section) {
     } catch {
       /* ignora */
     }
-    setTentativo((n) => n + 1);
+    dispatch({ type: "retry" });
   }, [section]);
 
   useEffect(() => {
     if (!API_KEY) {
-      setArticles([]);
-      setError({ code: "nokey" });
-      setLoading(false);
+      dispatch({ type: "failure", error: { code: "nokey" } });
       return undefined;
     }
 
     const inCache = leggiCache(section);
     if (inCache) {
-      setArticles(inCache);
-      setError(null);
-      setLoading(false);
+      dispatch({ type: "success", articles: inCache });
       return undefined;
     }
 
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
+    dispatch({ type: "start" });
 
     fetchTopStories(section, controller.signal)
       .then((risultati) => {
         scriviCache(section, risultati);
-        setArticles(risultati);
-        setLoading(false);
+        dispatch({ type: "success", articles: risultati });
       })
       .catch((err) => {
         if (axios.isCancel(err)) return; // cambio pagina: nessun errore da mostrare
-        setArticles([]);
-        setError(descriviErrore(err));
-        setLoading(false);
+        dispatch({ type: "failure", error: descriviErrore(err) });
       });
 
     // Se si cambia sezione prima della risposta, la richiesta vecchia viene annullata.
     return () => controller.abort();
-  }, [section, tentativo]);
+  }, [section, stato.tentativo]);
 
-  return { articles, loading, error, reload };
+  return {
+    articles: stato.articles,
+    loading: stato.status === "loading",
+    error: stato.error,
+    reload,
+  };
 }

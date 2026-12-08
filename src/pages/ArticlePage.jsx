@@ -1,29 +1,36 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useTopStories } from "../hooks/useTopStories.js";
 import ArticleCard from "../components/ArticleCard.jsx";
-import { ErrorMessage, Loader } from "../components/StateMessages.jsx";
+import { EmptyMessage, ErrorMessage, Loader } from "../components/StateMessages.jsx";
 import { sectionLabel } from "../config.js";
 import { formatDate } from "../utils/format.js";
+import { useDocumentTitle } from "../hooks/useDocumentTitle.js";
 
 // Dettaglio di un articolo. L'API fornisce titolo e sommario: il testo completo sta sul sito del NYT.
 export default function ArticlePage() {
   const { section, id } = useParams();
   const { articles, loading, error, reload } = useTopStories(section);
 
-  if (loading) return <Loader />;
-  if (error) return <ErrorMessage error={error} onRetry={reload} />;
+  // Se si arriva cliccando una scheda, l'articolo viaggia nello "state" del router
+  // e si mostra subito. Aprendo il link diretto lo stato non c'è: si cerca nella lista.
+  const { state } = useLocation();
+  const daState = state?.article?.id === id ? state.article : null;
+  const articolo = daState ?? articles.find((a) => a.id === id);
 
-  const articolo = articles.find((a) => a.id === id);
+  useDocumentTitle(articolo?.title);
 
   if (!articolo) {
+    if (loading) return <Loader />;
+    if (error) return <ErrorMessage error={error} onRetry={reload} />;
     return (
-      <div className="message">
-        <h2>Articolo non più disponibile</h2>
-        <p>Le notizie in primo piano cambiano spesso: questo articolo non è più nella lista.</p>
+      <EmptyMessage
+        title="Articolo non più disponibile"
+        text="Le notizie in primo piano cambiano spesso: questo articolo non è più nella lista."
+      >
         <Link to="/" className="button">
           Torna alla home
         </Link>
-      </div>
+      </EmptyMessage>
     );
   }
 
